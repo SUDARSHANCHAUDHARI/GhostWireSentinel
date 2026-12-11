@@ -9,6 +9,7 @@ from pathlib import Path
 
 from agent.allowlist import apply_allowlist, load_allowlist
 from agent.baseline.approval import append_history, approve_snapshot, snapshot_hash
+from agent.collectors.connections import parse_connections
 from agent.detectors.anomaly import detect_anomalies
 from agent.detectors.beaconing import detect_beaconing
 from agent.detectors.persistence import detect_persistence
@@ -128,6 +129,35 @@ class DetectionTests(unittest.TestCase):
             history = append_history(path, record)
 
         self.assertEqual(1, len(history))
+
+    def test_parses_ss_and_netstat_columns(self) -> None:
+        ss = (
+            "Netid State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\n"
+            'tcp ESTAB 0 0 10.0.0.5:51000 198.51.100.77:4444 users:(("python",pid=42,fd=3))\n'
+            "udp UNCONN 0 0 10.0.0.5:68 10.0.0.1:67\n"
+        )
+        netstat = (
+            "Active Internet connections (w/o servers)\n"
+            "Proto Recv-Q Send-Q Local Address Foreign Address State PID/Program name\n"
+            "tcp 0 0 10.0.0.5:51000 198.51.100.77:4444 ESTABLISHED 42/python\n"
+            "udp 0 0 10.0.0.5:68 10.0.0.1:67 1/systemd\n"
+        )
+
+        ss_rows = parse_connections(ss, "ss")
+        netstat_rows = parse_connections(netstat, "netstat")
+
+        self.assertEqual(("ESTAB", "10.0.0.5:51000", "198.51.100.77:4444"), (ss_rows[0]["state"], ss_rows[0]["local"], ss_rows[0]["remote"]))
+        self.assertEqual(("10.0.0.1:67", ""), (ss_rows[1]["remote"], ss_rows[1]["process"]))
+        self.assertEqual(("ESTABLISHED", "198.51.100.77:4444", "42/python"), (netstat_rows[0]["state"], netstat_rows[0]["remote"], netstat_rows[0]["process"]))
+        self.assertEqual(("", "10.0.0.1:67", "1/systemd"), (netstat_rows[1]["state"], netstat_rows[1]["remote"], netstat_rows[1]["process"]))
+
+    def test_report_evidence_cannot_break_code_span(self) -> None:
+        current = load_sample("current-snapshot.json")
+        finding = {"kind": "persistence.process", "severity": "medium", "summary": "x", "evidence": {"args": "a` [click](http://x) `b"}}
+
+        report = build_markdown_report([finding], current)
+
+        self.assertIn("- Evidence: `args=a' [click](http://x) 'b`", report)
 
 
 if __name__ == "__main__":

@@ -41,7 +41,9 @@ def top_priorities(findings: list[dict], limit: int = 3) -> list[dict]:
 
 
 def _format_evidence(evidence: dict) -> str:
-    return ", ".join(f"{key}={value}" for key, value in evidence.items()) or "no evidence"
+    # Evidence holds host-controlled text (process args, cron lines); a backtick would end the code span.
+    text = ", ".join(f"{key}={value}" for key, value in evidence.items()) or "no evidence"
+    return " ".join(text.replace("`", "'").split())
 
 
 def build_markdown_report(
