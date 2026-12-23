@@ -69,22 +69,21 @@ python3 main.py --help
 
 ## Usage
 
-Capture and analyze a snapshot using the included sample data:
+Compare the included sample snapshot with the sample baseline:
 
 ```bash
-python3 main.py --out-dir reports
+python3 main.py analyze --baseline data/baseline-snapshot.json --current data/current-snapshot.json
 ```
 
 Generated outputs in `reports/`:
 
-- `snapshot.json` — collected telemetry
-- `baseline-diff.json` — drift findings vs approved baseline
-- `anomalies.json` — detected anomalies
-- `beaconing.json` — periodic outbound callback findings
-- `persistence.json` — persistence mechanism findings
-- `report.md` — Markdown threat hunting report
-- `timeline.md` — chronological timeline of findings
-- `triage.md` — analyst triage checklist
+- `findings.json` — anomaly, persistence, and beaconing findings
+- `suppressed-findings.json` — findings hidden by the allowlist
+- `incident-summary.md` — Markdown threat hunting report
+- `anomaly-report.md` — anomaly and baseline drift report
+- `timeline-report.md` — chronological timeline of findings
+
+To capture this machine instead, run `python3 main.py collect --output data/my-snapshot.json`.
 
 ## Project Structure
 
