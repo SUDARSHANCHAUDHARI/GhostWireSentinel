@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ghostwiresentinel"
-version = "1.0.0"
+version = "1.0.1"
 description = "AI-assisted endpoint threat hunting platform for stealth persistence and suspicious outbound behavior"
 readme = "README.md"
 license = { file = "LICENSE" }
